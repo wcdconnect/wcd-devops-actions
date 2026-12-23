@@ -1,0 +1,78 @@
+name: 'Record change request deployment'
+description: >
+  On a successful production deployment, records the deployment on the Monday
+  change request item: sets the CR Status to a completed label and posts an
+  update with the deployment time, server, installer exe, UNC path, version and
+  GitHub run link. Requires a Monday token with WRITE access to the change
+  board. Write failures (including read-only tokens) are reported as warning
+  annotations and do not fail the run, because the deployment has already
+  succeeded when this action runs.
+
+inputs:
+  token:
+    description: 'Monday API token with WRITE access to the change board.'
+    required: true
+  change_request:
+    description: 'Change request ID, e.g. [CR-00043].'
+    required: true
+  board_id:
+    description: 'Monday change board id.'
+    required: false
+    default: '18405102692'
+  cr_column_id:
+    description: 'Column id holding the CR ID (item_id counter with CR prefix).'
+    required: false
+    default: 'pulse_id_mm1tpjjr'
+  status_column_id:
+    description: 'Column id holding the CR Status.'
+    required: false
+    default: 'single_select43jv6vz'
+  completed_label:
+    description: 'Status label to set on the CR after a successful deployment.'
+    required: false
+    default: 'Completed'
+  installer_path:
+    description: 'UNC path of the deployed installer.'
+    required: true
+  installer_version:
+    description: 'Deployed installer version, e.g. v1.1.80.'
+    required: true
+  server:
+    description: 'Server the build was deployed to. Defaults to the runner computer name.'
+    required: false
+    default: ''
+  run_url:
+    description: 'GitHub Actions run URL to include in the update.'
+    required: false
+    default: ''
+
+outputs:
+  item_id:
+    description: 'Raw Monday item id.'
+    value: ${{ steps.record.outputs.item_id }}
+  update_id:
+    description: 'Id of the created Monday update.'
+    value: ${{ steps.record.outputs.update_id }}
+  status_set:
+    description: 'true when the CR status was set to the completed label.'
+    value: ${{ steps.record.outputs.status_set }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: record
+      shell: pwsh
+      env:
+        REC_TOKEN: ${{ inputs.token }}
+        REC_CHANGE_REQUEST: ${{ inputs.change_request }}
+        REC_BOARD_ID: ${{ inputs.board_id }}
+        REC_CR_COLUMN_ID: ${{ inputs.cr_column_id }}
+        REC_STATUS_COLUMN_ID: ${{ inputs.status_column_id }}
+        REC_COMPLETED_LABEL: ${{ inputs.completed_label }}
+        REC_INSTALLER_PATH: ${{ inputs.installer_path }}
+        REC_INSTALLER_VERSION: ${{ inputs.installer_version }}
+        REC_SERVER: ${{ inputs.server }}
+        REC_RUN_URL: ${{ inputs.run_url }}
+      run: |
+        & "$env:GITHUB_ACTION_PATH/main.ps1"
+        exit $LASTEXITCODE
