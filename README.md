@@ -8,7 +8,31 @@ Do not edit files in this repository directly. Submit changes to **wcd-devops** 
 
 ## Actions
 
-There are no composite actions published at the moment.
+### validate-change-request
+
+Validates a change request ID against the Monday change management board before a production promotion. Fails closed: bad `[CR-<number>]` format, unknown CR, a CR status outside the deployable set, or any Monday API failure refuses the run with `exit 1`.
+
+```yaml
+- name: Validate change request
+  uses: wcdconnect/wcd-devops-actions/validate-change-request@main
+  with:
+    token: ${{ secrets.MONDAY_API_TOKEN }}
+    change_request: ${{ inputs.change_request }}
+```
+
+| Input | Default | Purpose |
+|-------|---------|---------|
+| `token` | (required) | Monday API token from a service account with read access to the change board |
+| `change_request` | (required) | Change request ID, e.g. `[CR-00041]` |
+| `board_id` | `18405102692` | Monday change board id |
+| `cr_column_id` | `pulse_id_mm1tpjjr` | Column holding the CR ID counter |
+| `status_column_id` | `single_select43jv6vz` | Column holding the CR Status |
+| `approval_labels` | `Approved,Scheduled,In Progress,Completed` | CR status labels that allow promotion |
+| `type_column_id` | `single_selectkgcyz8i` | Column holding the Change Type (record only) |
+
+Outputs: `item_id`, `cr`, `status_label`, `change_type`, `approver`, `approval_date`, `item_url`.
+
+Change Type and Approver are recorded in outputs and never enforced; the CR Status gate carries approval enforcement. The token must be published as an org-level `MONDAY_API_TOKEN` secret (private repos), minted from a dedicated Monday service account with read access to the change board.
 
 ## Dependency graphs (local only)
 

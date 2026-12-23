@@ -1,0 +1,76 @@
+name: 'Validate change request'
+description: >
+  Validate a change request ID ([CR-00041]) against the Monday change management
+  board before a production promotion. Fails closed: bad [CR-<number>] format,
+  unknown CR, a CR status outside the deployable set, or any Monday API failure
+  refuses the run with exit 1. Reads board item id, status, change type,
+  approver, approval date and item link into outputs. Change Type is recorded,
+  never enforced.
+
+inputs:
+  token:
+    description: 'Monday API token from a service account with read access to the change board.'
+    required: true
+  change_request:
+    description: 'Change request ID, e.g. [CR-00041].'
+    required: true
+  board_id:
+    description: 'Monday change board id.'
+    required: false
+    default: '18405102692'
+  cr_column_id:
+    description: 'Column id holding the CR ID (item_id counter with CR prefix).'
+    required: false
+    default: 'pulse_id_mm1tpjjr'
+  status_column_id:
+    description: 'Column id holding the CR Status.'
+    required: false
+    default: 'single_select43jv6vz'
+  approval_labels:
+    description: 'Comma-separated CR Status labels that allow promotion.'
+    required: false
+    default: 'Approved,Scheduled,In Progress,Completed'
+  type_column_id:
+    description: 'Column id holding the Change Type (record only, never enforced).'
+    required: false
+    default: 'single_selectkgcyz8i'
+
+outputs:
+  item_id:
+    description: 'Raw Monday item id.'
+    value: ${{ steps.validate.outputs.item_id }}
+  cr:
+    description: 'Normalized change request id, e.g. CR-00041.'
+    value: ${{ steps.validate.outputs.cr }}
+  status_label:
+    description: 'CR Status label.'
+    value: ${{ steps.validate.outputs.status_label }}
+  change_type:
+    description: 'Change Type label (record only).'
+    value: ${{ steps.validate.outputs.change_type }}
+  approver:
+    description: 'Approver name(s).'
+    value: ${{ steps.validate.outputs.approver }}
+  approval_date:
+    description: 'Approval date.'
+    value: ${{ steps.validate.outputs.approval_date }}
+  item_url:
+    description: 'Deep link to the CR item on the change board.'
+    value: ${{ steps.validate.outputs.item_url }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: validate
+      shell: pwsh
+      env:
+        GATE_TOKEN: ${{ inputs.token }}
+        GATE_CHANGE_REQUEST: ${{ inputs.change_request }}
+        GATE_BOARD_ID: ${{ inputs.board_id }}
+        GATE_CR_COLUMN_ID: ${{ inputs.cr_column_id }}
+        GATE_STATUS_COLUMN_ID: ${{ inputs.status_column_id }}
+        GATE_APPROVAL_LABELS: ${{ inputs.approval_labels }}
+        GATE_TYPE_COLUMN_ID: ${{ inputs.type_column_id }}
+      run: |
+        & "$env:GITHUB_ACTION_PATH/main.ps1"
+        exit 0
