@@ -38,13 +38,21 @@ inputs:
     description: 'Deployed installer version, e.g. v1.1.80.'
     required: true
   server:
-    description: 'Server the build was deployed to. Defaults to the runner computer name.'
+    description: 'Server/host the build was deployed to. Defaults to the runner computer name (Windows) or hostname (Linux).'
     required: false
     default: ''
   run_url:
     description: 'GitHub Actions run URL to include in the update.'
     required: false
     default: ''
+  name_label:
+    description: 'Label for the artifact name line in the update. Defaults to Installer.'
+    required: false
+    default: 'Installer'
+  path_label:
+    description: 'Label for the artifact path line in the update. Defaults to UNC path.'
+    required: false
+    default: 'UNC path'
 
 outputs:
   item_id:
@@ -73,6 +81,8 @@ runs:
         REC_INSTALLER_VERSION: ${{ inputs.installer_version }}
         REC_SERVER: ${{ inputs.server }}
         REC_RUN_URL: ${{ inputs.run_url }}
+        REC_NAME_LABEL: ${{ inputs.name_label }}
+        REC_PATH_LABEL: ${{ inputs.path_label }}
       run: |
         & "$env:GITHUB_ACTION_PATH/main.ps1"
         exit $LASTEXITCODE

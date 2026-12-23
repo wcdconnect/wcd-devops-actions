@@ -37,8 +37,15 @@ $completedLabel = "$env:REC_COMPLETED_LABEL".Trim()
 $installerPath = "$env:REC_INSTALLER_PATH".Trim()
 $installerVersion = "$env:REC_INSTALLER_VERSION".Trim()
 $server = "$env:REC_SERVER".Trim()
-if (-not $server) { $server = $env:COMPUTERNAME }
+if (-not $server) {
+  # Windows runners expose COMPUTERNAME; Linux runners do not, so fall back to hostname.
+  if ($env:COMPUTERNAME) { $server = $env:COMPUTERNAME } else { $server = (hostname) }
+}
 $runUrl = "$env:REC_RUN_URL".Trim()
+$nameLabel = "$env:REC_NAME_LABEL".Trim()
+if (-not $nameLabel) { $nameLabel = 'Installer' }
+$pathLabel = "$env:REC_PATH_LABEL".Trim()
+if (-not $pathLabel) { $pathLabel = 'UNC path' }
 
 $lookupGraphQl = @'
 query($boardId: [ID!], $cursor: String) {
@@ -143,8 +150,8 @@ mutation($itemId: ID!, $body: String!) {
     '',
     "When: $deployedAt",
     "Server: $server",
-    "Installer: $installerName",
-    "UNC path: $installerPath",
+    "${nameLabel}: $installerName",
+    "${pathLabel}: $installerPath",
     "Version: $installerVersion"
   )
   if ($runUrl) {
