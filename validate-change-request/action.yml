@@ -73,4 +73,4 @@ runs:
         GATE_TYPE_COLUMN_ID: ${{ inputs.type_column_id }}
       run: |
         & "$env:GITHUB_ACTION_PATH/main.ps1"
-        exit 0
+        exit $LASTEXITCODE
